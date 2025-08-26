@@ -5,6 +5,7 @@ knitr::opts_chunk$set(
 )
 
 ## ----echo = TRUE, results = "hide", message = FALSE---------------------------
+
 ##Install FLASHMM from CRAN.
 # install.packages("FLASHMM")
 ##Install FLASHMM from Github.
@@ -62,6 +63,7 @@ range(Za[, 1:d] - Z) #identical to the single-component design
 rm(dat) #releasing memory
 
 ## ----LMM fitting, echo = TRUE, message = FALSE, warning = FALSE---------------
+
 ##Option 1: Fit LMM based on cell-level data.
 max.iter <- 100
 epsilon <- 1e-5
@@ -69,7 +71,7 @@ epsilon <- 1e-5
 ##Fit the LMM with one-component random effects.
 fit1 <- lmmfit(Y, X, Z, d = d, max.iter = max.iter, epsilon = epsilon)
 
-##Fit the LMM with Two-component random effects.
+##Fit the LMM with two-component random effects.
 fit2 <- lmmfit(Y, X, Za, d = da, max.iter = max.iter, epsilon = epsilon)
 
 ##Option 2: Fit LMM based on summary-level data.
@@ -97,6 +99,7 @@ fitss <- lmm(XX, XY, ZX, ZY, ZZ, Ynorm = Ynorm, n = n, d = d,
 
 ##The two LMM fits are identical.
 identical(fit1, fitss) 
+
 rm(fitss)
 str(fit1)
 
@@ -195,9 +198,9 @@ sum(p.adjust(pLRT, method = "fdr") < 0.05)
 sum(pLRT < 0.05/length(pLRT)) #Bonferroni correction
 
 ##QQ-plot
-qqplot(runif(length(p)), p, xlab = "Uniform quantile", ylab = "Z-test p-value")
+qqplot(runif(length(p)), p, xlab = "Uniform quantile", ylab = "Z-test p-value", col = "blue")
 abline(0, 1, col = "gray")
-qqplot(runif(length(pLRT)), pLRT, xlab = "Uniform quantile", ylab = "LRT p-value")
+qqplot(runif(length(pLRT)), pLRT, xlab = "Uniform quantile", ylab = "LRT p-value", col = "blue")
 abline(0, 1, col = "gray")
 
 ## ----LMM_ML, echo = TRUE, message = FALSE, warning = FALSE--------------------

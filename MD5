@@ -1,7 +1,7 @@
-b9b94d888d320af2bca143683a9db762 *DESCRIPTION
+83283cde1f46c4b2b5a5bd6a3a1d87c3 *DESCRIPTION
 188fac73fc235ab689b84472db509495 *LICENSE
 b3a160547d21a088121fa9455c356eb6 *NAMESPACE
-20de5f1a8bb78745ba0e4b1ba771d94b *NEWS.md
+ac468f4c5cd507d20014462fe326783b *NEWS.md
 64dfc96988878572b59140d55fa193d6 *R/contrast.matrix.R
 9b3af36178d22a441f0df1edc4d58ab5 *R/lmm.R
 63ac3ae8537802f151ea9398ca3bcf50 *R/lmmfit.R
@@ -10,9 +10,9 @@ b3a160547d21a088121fa9455c356eb6 *NAMESPACE
 2e3e6a65729500be18d71954948be657 *R/sslmm.R
 d9178667cc25a28c7f8a1ad8792b771b *README.md
 2fc008e5c86c6ab45e6de54aa242b35f *build/vignette.rds
-e3c9b9d2289ce8a8fdd37b236484b4ef *inst/doc/FLASHMM-vignette.R
-a6e9beb5664aaba3e62a4b60c5edaca8 *inst/doc/FLASHMM-vignette.Rmd
-d13398efd63ae20f90e3ba92dde3d76c *inst/doc/FLASHMM-vignette.html
+a284f6ca798e77d33f620b9c90b18dc9 *inst/doc/FLASHMM-vignette.R
+1753e0e1ec9cf7fd4a43b8153d0dcf93 *inst/doc/FLASHMM-vignette.Rmd
+64e7770ab5d816349193ddaf571d88c9 *inst/doc/FLASHMM-vignette.html
 5c8f7711f281788841c1887d7e5ac139 *man/contrast.matrix.Rd
 b6d47d058c458a80230cefe1a5a49532 *man/figures/README-unnamed-chunk-10-1.png
 5300c63655b6526034fe090f81c194cb *man/figures/README-unnamed-chunk-10-2.png
@@ -23,5 +23,5 @@ bcf1a8250fcd9b67ffacefeb877d9168 *man/figures/README-unnamed-chunk-11-2.png
 949d6e50e76eefc47c27c5baec5a7e84 *man/lmmtest.Rd
 4afdcd3dd984a1b0a52cf97d1230ed76 *man/simuRNAseq.Rd
 7aa15f49f66044238c99dc152eaffcf7 *man/sslmm.Rd
-a6e9beb5664aaba3e62a4b60c5edaca8 *vignettes/FLASHMM-vignette.Rmd
+1753e0e1ec9cf7fd4a43b8153d0dcf93 *vignettes/FLASHMM-vignette.Rmd
 be5c91aebb9e2a870024b42b57a7dcc9 *vignettes/reference.bib
