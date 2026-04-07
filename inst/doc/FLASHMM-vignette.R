@@ -13,99 +13,78 @@ knitr::opts_chunk$set(
 ##Load the package.
 library(FLASHMM)
 
-## ----Reference dataset, echo = TRUE, message = FALSE--------------------------
-##Generate a reference dataset by simuRNAseq function.
-set.seed(2502)
-refdata <- simuRNAseq(nGenes = 100, nCells = 10000)
-counts <- refdata$counts #counts
-metadata <- refdata$metadata #metadata
-head(metadata)
-
-rm(refdata)
-
 ## ----Simulate dataset, echo = TRUE, message = FALSE---------------------------
 ##Generate the scRNA-seq data by simuRNAseq function.
 set.seed(2503)
-dat <- simuRNAseq(counts, metadata = metadata, nGenes = 100, nCells = 100000, 
-       nsam = 25, ncls = 10, ntrt = 2, nDEgenes = 10)
-str(dat)
+dat <- simuRNAseq(nGenes = 100, nCells = 100000, nsam = 25, ncls = 10, ntrt = 2, nDEgenes = 10)
 
-##Samples (subjects) nested in one treatment A or B
-#table(dat$metadata$sam)
-#table(dat$metadata$trt)
-all(grep("A", dat$metadata$sam) %in% which(dat$metadata$trt == "A"))
-all(grep("B", dat$metadata$sam) %in% which(dat$metadata$trt == "B"))
+names(dat)
+dim(dat$counts)
+head(dat$metadata)
 
-rm(counts, metadata) #releasing memory
+##Samples are nested in one treatment A or B.
+table(dat$metadata[, c("trt", "sam")])
 
 ## ----Expression matrix, echo = TRUE, message = FALSE, tidy = TRUE, tidy.opts = list(width.cutoff = 90)----
 
 ##Gene expression matrix, Y = log2(1 + counts)
 Y <- log2(1 + dat$counts)
 
-dat$counts <- NULL #releasing memory
+##Since the simulated data contains no covariates other than libsize (library size) and cls (clsters or cell types), the fixed effects are specified as follows. 
+fixed <- ~ 0 + log(libsize) + cls + cls:trt
+X <- model.matrix(fixed, data = dat$metadata)
 
-##Since the simulated data contains no covariates other than libsize (library size) and cls (clsters or cell types), the design matrix for fixed effects is given as follows. 
-X <- model.matrix(~ 0 + log(libsize) + cls + cls:trt, data = dat$metadata)
+##The single-component random effects are specified by
+randomS <- ~ 0 + as.factor(sam)
+Z1 <- model.matrix(randomS, data = dat$metadata)
 
-##Note that the samples in the simulated data are nested in one treatment A or B. Design matrix for single-component random effects is given by
-Z <- model.matrix(~ 0 + as.factor(sam), data = dat$metadata)
-d <- ncol(Z)
-
-##Suppose the data contains different measurement time points within a sample, denoted as 'time', which are randomly generated. To account for the variability of the time within a sample, we may use the two-component random effects design matrix: 
+##Two-component random effects: Suppose the data contains different measurement locations within a sample, denoted as 'location', which are randomly generated. To account for the variability of the locations, we may use the LMM with two-component random effects described below. 
 set.seed(250801)
-n <- nrow(X)
-dat$metadata$time <- runif(n, 1, 1.5)*sample(1:2, n, replace = TRUE)
-Za <- model.matrix(~ 0 + sam + sam:time, data = dat$metadata)
-da <- c(ncol(Za)/2, ncol(Za)/2) #dimension
-range(Za[, 1:d] - Z) #identical to the single-component design
+dat$metadata$location <- sample(LETTERS[1:20], nrow(X), replace = TRUE)
+randomL <- ~ 0 + location
+Z2 <- model.matrix(randomL, data = dat$metadata)
+#Za <- cbind(Z, Z2) #two-component random-effects design matrix
+#da <- c(ncol(Z), ncol(Z2)) #dimension
 
-rm(dat) #releasing memory
 
 ## ----LMM fitting, echo = TRUE, message = FALSE, warning = FALSE---------------
-
-##Option 1: Fit LMM based on cell-level data.
-max.iter <- 100
-epsilon <- 1e-5
-
 ##Fit the LMM with one-component random effects.
-fit1 <- lmmfit(Y, X, Z, d = d, max.iter = max.iter, epsilon = epsilon)
 
-##Fit the LMM with two-component random effects.
-fit2 <- lmmfit(Y, X, Za, d = da, max.iter = max.iter, epsilon = epsilon)
+##Option 1: Fit the LMM using model formulas based on cell-level data.
+fit1 <- flashmm(Y, fixed, random = randomS, metadata = dat$metadata, is.counts = FALSE)
+names(fit1)
 
-##Option 2: Fit LMM based on summary-level data.
-##(1) Compute the summary-level data.
-n <- nrow(X)
-XX <- t(X)%*%X
-XY <- t(Y%*%X)
-ZX <- t(Z)%*%X
-ZY <- t(Y%*%Z)
-ZZ <- t(Z)%*%Z
-Ynorm <- rowSums(Y*Y)
+##Option 2: Fit the LMM using model design matrices based on cell-level data.
+fit2 <- lmmfit(Y, X, Z = Z1, d = ncol(Z1))
+identical(fit1, fit2)
 
-##The summary-level data can also be computed by sslmm function:
-ss <- sslmm(X, Y, Z)
-
+##Option 3: Fit the LMM based on summary-level data.
+##Step 1: computing the summary-level data
+#n <- nrow(X); XX <- t(X)%*%X; XY <- t(Y%*%X)
+#ZX <- t(Z)%*%X; ZY <- t(Y%*%Z); ZZ <- t(Z)%*%Z
+#Ynorm <- rowSums(Y*Y)
+##or computed by sslmm function:
+ss <- sslmm(X, Y, Z = Z1)
 XX <- ss$XX; XY <- ss$XY
 ZX <- ss$ZX; ZY <- ss$ZY; ZZ <- ss$ZZ
 n <- ss$n; Ynorm <- ss$Ynorm
+d1 <- ncol(Z1)
 
-rm(X, Y, Z, Za) #releasing memory.
+##Step 2: fitting the LMM using lmm function
+fit3 <- lmm(XX, XY, ZX, ZY, ZZ, Ynorm = Ynorm, n = n, d = d1)
+identical(fit2, fit3) 
 
-##(2) Fit LMM using lmm function.
-fitss <- lmm(XX, XY, ZX, ZY, ZZ, Ynorm = Ynorm, n = n, d = d, 
-             max.iter = max.iter, epsilon = epsilon)
+##Fit the LMM with two-component random effects.
+fit2 <- flashmm(Y, fixed, random = list(randomS, randomL), metadata = dat$metadata)
+fit3 <- lmmfit(Y, X, Z = cbind(Z1, Z2), d = c(ncol(Z1), ncol(Z2)))
 
-##The two LMM fits are identical.
-identical(fit1, fitss) 
+identical(fit2, fit3)
 
-rm(fitss)
-str(fit1)
 
 ## ----echo = TRUE, message = FALSE, warning = FALSE----------------------------
 ##Check the genes for which LMM fitting converges.
-convg <- (apply(abs(fit1$dlogL), 2, max) < epsilon) 
+fit1$epsilon
+convg <- (apply(abs(fit1$dlogL), 2, max) < fit1$epsilon) 
 sum(convg) 
 
 ## -----------------------------------------------------------------------------
@@ -120,8 +99,8 @@ fit1$coef[, 1:4]
 #fit1$p[, 1:4]
 
 ## ----echo = TRUE, message = FALSE, warning = FALSE----------------------------
-##The DE genes specific to a cell-type
-##Coefficients, t-values, and p-values for the genes specific to a cell-type.
+##The DE genes specific to a cell type
+##Coefficients, t-values, and p-values for the genes specific to a cell type.
 index <- grep(":", rownames(fit1$coef))
 ce <- fit1$coef[index, ]
 tv <- fit1$t[index, ]
@@ -205,11 +184,10 @@ abline(0, 1, col = "gray")
 
 ## ----LMM_ML, echo = TRUE, message = FALSE, warning = FALSE--------------------
 ##Fitting LMM using ML method
-#fit3 <- lmmfit(Y, X, Z, d = d, method = "ML", max.iter = max.iter, epsilon = epsilon)
-fit3 <- lmm(XX, XY, ZX, ZY, ZZ, Ynorm = Ynorm, n = n, d = d, method = "ML",
-             max.iter = max.iter, epsilon = epsilon)
+#fit3 <- lmmfit(Y, X, Z, d = d1, method = "ML")
+fit3 <- lmm(XX, XY, ZX, ZY, ZZ, Ynorm = Ynorm, n = n, d = d1, method = "ML")
 
-##The DE genes specific to a cell-type
+##The DE genes specific to a cell type
 ##Coefficients, t-values, and p-values
 index <- grep(":", rownames(fit3$coef))
 ce <- fit3$coef[index, ]
